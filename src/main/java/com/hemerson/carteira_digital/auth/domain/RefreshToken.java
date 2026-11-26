@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -44,7 +45,7 @@ public class RefreshToken {
 
     @PrePersist
     void prePersist() {
-        this.criadoEm = OffsetDateTime.now();
+        this.criadoEm = OffsetDateTime.now(ZoneOffset.UTC);
     }
 
     public boolean estaRevogado() {
@@ -52,12 +53,12 @@ public class RefreshToken {
     }
 
     public boolean estaExpirado() {
-        return OffsetDateTime.now().isAfter(expiraEm);
+        return OffsetDateTime.now(ZoneOffset.UTC).isAfter(expiraEm);
     }
 
     public void revogar() {
         if (revogadoEm == null) {
-            revogadoEm = OffsetDateTime.now();
+            revogadoEm = OffsetDateTime.now(ZoneOffset.UTC);
         }
     }
 

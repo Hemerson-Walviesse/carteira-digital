@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -77,6 +78,6 @@ public class Transacao {
 
     @PrePersist
     void prePersist() {
-        this.criadoEm = OffsetDateTime.now();
+        this.criadoEm = OffsetDateTime.now(ZoneOffset.UTC);
     }
 }

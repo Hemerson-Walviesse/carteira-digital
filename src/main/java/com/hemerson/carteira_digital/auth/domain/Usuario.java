@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -46,6 +47,6 @@ public class Usuario {
 
     @PrePersist
     void prePersist(){
-        this.criadoEm = OffsetDateTime.now();
+        this.criadoEm = OffsetDateTime.now(ZoneOffset.UTC);
     }
 }

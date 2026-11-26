@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -72,6 +73,6 @@ public class Conta {
 
     @PrePersist
     void prePersist() {
-        this.criadoEm = OffsetDateTime.now();
+        this.criadoEm = OffsetDateTime.now(ZoneOffset.UTC);
     }
 }

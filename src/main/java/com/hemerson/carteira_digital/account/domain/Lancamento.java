@@ -8,6 +8,7 @@ import org.hibernate.annotations.Immutable;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -51,6 +52,6 @@ public class Lancamento {
 
     @PrePersist
     void prePersist() {
-        this.criadoEm = OffsetDateTime.now();
+        this.criadoEm = OffsetDateTime.now(ZoneOffset.UTC);
     }
 }

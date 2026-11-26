@@ -11,6 +11,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
@@ -39,7 +40,7 @@ public class RefreshTokenService {
 
         if (atual.estaRevogado()) {
             // token já usado sendo reapresentado = possível roubo
-            repository.revogarTodosDoUsuario(atual.getUsuarioId(), OffsetDateTime.now());
+            repository.revogarTodosDoUsuario(atual.getUsuarioId(), OffsetDateTime.now(ZoneOffset.UTC));
             throw new TokenInvalidoException();
         }
         if (atual.estaExpirado()) {
@@ -61,7 +62,7 @@ public class RefreshTokenService {
         String tokenPuro = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 
         RefreshToken entidade = new RefreshToken(usuarioId, hash(tokenPuro),
-                OffsetDateTime.now().plusDays(expiracaoDias));
+                OffsetDateTime.now(ZoneOffset.UTC).plusDays(expiracaoDias));
         repository.save(entidade);
         return new Gerado(entidade, tokenPuro);
     }
