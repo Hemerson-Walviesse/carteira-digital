@@ -1,0 +1,134 @@
+### P1. Login do A (agora ADMIN)
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{ "email": "hemerson@teste.com", "senha": "senhaForte123" }
+
+> {% client.global.set("tokenA", response.body.accessToken); %}
+
+### P2. Conta do A
+GET http://localhost:8080/contas/minhas
+Authorization: Bearer {{tokenA}}
+
+> {% client.global.set("contaA", response.body[0].id); %}
+
+### P3. Login do B
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{ "email": "maria@teste.com", "senha": "senhaForte123" }
+
+> {% client.global.set("tokenB", response.body.accessToken); %}
+
+### P4. B abre conta (se já tiver, dá 409; aí rode o P5)
+POST http://localhost:8080/contas
+Authorization: Bearer {{tokenB}}
+
+### P5. Conta do B
+GET http://localhost:8080/contas/minhas
+Authorization: Bearer {{tokenB}}
+
+> {%
+    client.global.set("contaB", response.body[0].id);
+    client.global.set("numeroB", response.body[0].numero);
+%}
+
+### D1. ADMIN deposita R$ 1.000 na conta do A → 201
+POST http://localhost:8080/depositos
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+
+{ "contaId": "{{contaA}}", "valor": 1000.00 }
+
+### D2. B (cliente) tenta depositar → 403
+POST http://localhost:8080/depositos
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+
+{ "contaId": "{{contaB}}", "valor": 1000000.00 }
+
+### T1. A transfere R$ 300 para o B → 201
+POST http://localhost:8080/transferencias
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+Idempotency-Key: transf-001
+
+{ "contaOrigemId": "{{contaA}}", "numeroContaDestino": "{{numeroB}}", "valor": 300.00 }
+
+### T2. MESMA chave, mesmos dados → 201 com o MESMO id (não transfere de novo)
+POST http://localhost:8080/transferencias
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+Idempotency-Key: transf-001
+
+{ "contaOrigemId": "{{contaA}}", "numeroContaDestino": "{{numeroB}}", "valor": 300.00 }
+
+### T3. MESMA chave, valor diferente → 422
+POST http://localhost:8080/transferencias
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+Idempotency-Key: transf-001
+
+{ "contaOrigemId": "{{contaA}}", "numeroContaDestino": "{{numeroB}}", "valor": 999.00 }
+
+### T4. Saldo insuficiente → 422
+POST http://localhost:8080/transferencias
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+Idempotency-Key: transf-002
+
+{ "contaOrigemId": "{{contaA}}", "numeroContaDestino": "{{numeroB}}", "valor": 900.00 }
+
+### T5. 🔒 IDOR: B tenta transferir DA conta do A → 404
+POST http://localhost:8080/transferencias
+Authorization: Bearer {{tokenB}}
+Content-Type: application/json
+Idempotency-Key: transf-003
+
+{ "contaOrigemId": "{{contaA}}", "numeroContaDestino": "{{numeroB}}", "valor": 10.00 }
+
+### T6. Sem Idempotency-Key → 400
+POST http://localhost:8080/transferencias
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+
+{ "contaOrigemId": "{{contaA}}", "numeroContaDestino": "{{numeroB}}", "valor": 10.00 }
+
+### T7. Três casas decimais → 400
+POST http://localhost:8080/transferencias
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+Idempotency-Key: transf-004
+
+{ "contaOrigemId": "{{contaA}}", "numeroContaDestino": "{{numeroB}}", "valor": 10.555 }
+
+### T8. Conta de destino que não existe → 404
+POST http://localhost:8080/transferencias
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+Idempotency-Key: transf-005
+
+{ "contaOrigemId": "{{contaA}}", "numeroContaDestino": "00000000", "valor": 10.00 }
+
+### L1. Deposita R$ 10.000 para testar o limite diário
+POST http://localhost:8080/depositos
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+
+{ "contaId": "{{contaA}}", "valor": 10000.00 }
+
+### L2. Já saíram R$ 300 hoje; R$ 4.800 passa do limite de R$ 5.000 → 422
+POST http://localhost:8080/transferencias
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+Idempotency-Key: transf-006
+
+{ "contaOrigemId": "{{contaA}}", "numeroContaDestino": "{{numeroB}}", "valor": 4800.00 }
+
+### E1. Extrato do A → DEBITO de 300 com saldo_apos
+GET http://localhost:8080/contas/{{contaA}}/extrato
+Authorization: Bearer {{tokenA}}
+
+### E2. Extrato do B → CREDITO de 300
+GET http://localhost:8080/contas/{{contaB}}/extrato
+Authorization: Bearer {{tokenB}}

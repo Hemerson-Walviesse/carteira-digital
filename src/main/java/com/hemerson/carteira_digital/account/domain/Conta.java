@@ -1,5 +1,7 @@
 package com.hemerson.carteira_digital.account.domain;
 
+import com.hemerson.carteira_digital.shared.exception.RegraNegocioException;
+import com.hemerson.carteira_digital.shared.exception.SaldoInsuficienteException;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -44,6 +46,28 @@ public class Conta {
     public Conta(UUID usuarioId, String numero) {
         this.usuarioId = usuarioId;
         this.numero = numero;
+    }
+
+    public void debitar(BigDecimal valor) {
+        validarMovimentacao(valor);
+        if (saldo.compareTo(valor) < 0) {
+            throw new SaldoInsuficienteException();
+        }
+        this.saldo = this.saldo.subtract(valor);
+    }
+
+    public void creditar(BigDecimal valor) {
+        validarMovimentacao(valor);
+        this.saldo = this.saldo.add(valor);
+    }
+
+    private void validarMovimentacao(BigDecimal valor) {
+        if (status != StatusConta.ATIVA) {
+            throw new RegraNegocioException("Conta não está ativa");
+        }
+        if (valor == null || valor.signum() <= 0) {
+            throw new RegraNegocioException("O valor deve ser positivo");
+        }
     }
 
     @PrePersist
