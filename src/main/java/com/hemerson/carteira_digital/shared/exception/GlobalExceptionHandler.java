@@ -68,4 +68,12 @@ public class GlobalExceptionHandler {
         problema.setTitle("Não autorizado");
         return problema;
     }
+
+    // 422: a requisição está correta, mas o negócio não permite
+    @ExceptionHandler(RegraNegocioException.class)
+    public ProblemDetail regraNegocio(RegraNegocioException ex) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+        problema.setTitle("Regra de negócio violada");
+        return problema;
+    }
 }

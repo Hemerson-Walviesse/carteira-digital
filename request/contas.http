@@ -1,0 +1,66 @@
+### A1. Login do usuário A
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{ "email": "hemerson@teste.com", "senha": "senhaForte123" }
+
+> {% client.global.set("tokenA", response.body.accessToken); %}
+
+### A2. A abre conta → 201
+POST http://localhost:8080/contas
+Authorization: Bearer {{tokenA}}
+
+> {% client.global.set("contaA", response.body.id); %}
+
+### A3. A tenta abrir outra → 409
+POST http://localhost:8080/contas
+Authorization: Bearer {{tokenA}}
+
+### A4. A lista as contas dele → 200
+GET http://localhost:8080/contas/minhas
+Authorization: Bearer {{tokenA}}
+
+### A5. Extrato (vazio por enquanto) → 200
+GET http://localhost:8080/contas/{{contaA}}/extrato
+Authorization: Bearer {{tokenA}}
+
+### A6. Período invertido → 422
+GET http://localhost:8080/contas/{{contaA}}/extrato?inicio=2026-11-20&fim=2026-11-01
+Authorization: Bearer {{tokenA}}
+
+### A7. Período maior que 90 dias → 422
+GET http://localhost:8080/contas/{{contaA}}/extrato?inicio=2026-01-01&fim=2026-11-01
+Authorization: Bearer {{tokenA}}
+
+### B1. Cadastra o usuário B
+POST http://localhost:8080/auth/cadastro
+Content-Type: application/json
+
+{ "nome": "Maria Teste", "cpf": "111.444.777-35", "email": "maria@teste.com", "senha": "senhaForte123" }
+
+### B2. Login do B
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{ "email": "maria@teste.com", "senha": "senhaForte123" }
+
+> {% client.global.set("tokenB", response.body.accessToken); %}
+
+### B3. 🔒 IDOR: B tenta ver a conta do A → 404
+GET http://localhost:8080/contas/{{contaA}}
+Authorization: Bearer {{tokenB}}
+
+### B4. 🔒 IDOR: B tenta ver o extrato do A → 404
+GET http://localhost:8080/contas/{{contaA}}/extrato
+Authorization: Bearer {{tokenB}}
+
+### B5. B lista as contas dele → lista VAZIA
+GET http://localhost:8080/contas/minhas
+Authorization: Bearer {{tokenB}}
+
+### X1. Sem token → 401
+GET http://localhost:8080/contas/minhas
+
+### X2. Id que não existe → 404 (mesma mensagem do B3!)
+GET http://localhost:8080/contas/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{tokenA}}
